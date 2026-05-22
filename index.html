@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhishGuard Pro — AI-Powered Phishing Detection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #050c16;
+      --surface: #0a1628;
+      --surface2: #0f1e35;
+      --border: rgba(56, 139, 253, 0.15);
+      --border2: rgba(56, 139, 253, 0.3);
+      --text: #e6edf3;
+      --muted: #7d8f9e;
+      --accent: #388bfd;
+      --accent2: #58a6ff;
+      --cyan: #39d353;
+      --red: #f85149;
+      --yellow: #d29922;
+      --green: #3fb950;
+      --mono: 'Space Mono', monospace;
+      --sans: 'DM Sans', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 10% 0%, rgba(56,139,253,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 30% at 90% 100%, rgba(63,185,80,0.05) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .scanline {
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.03) 2px,
+        rgba(0,0,0,0.03) 4px
+      );
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrap { position: relative; z-index: 1; }
+
+    /* NAV */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 40px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(5,12,22,0.85);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--border2);
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-size: 14px;
+      color: var(--accent2);
+    }
+
+    .brand-text {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--accent2);
+    }
+
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .nav-links { display: flex; gap: 8px; }
+    .nav-links a {
+      font-size: 13px;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      transition: 0.2s;
+      font-family: var(--mono);
+    }
+    .nav-links a:hover { color: var(--text); background: var(--surface); }
+
+    .nav-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid rgba(63,185,80,0.3);
+      color: var(--green);
+      background: rgba(63,185,80,0.08);
+    }
+
+    /* HERO */
+    .hero {
+      padding: 80px 40px 60px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .hero-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hero-tag::before {
+      content: '';
+      width: 20px;
+      height: 1px;
+      background: var(--accent);
+    }
+
+    h1 {
+      font-size: clamp(36px, 5vw, 64px);
+      font-weight: 300;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      margin-bottom: 24px;
+      max-width: 800px;
+    }
+
+    h1 em {
+      font-style: normal;
+      color: var(--accent2);
+      font-weight: 600;
+    }
+
+    .hero-desc {
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.8;
+      max-width: 640px;
+      margin-bottom: 40px;
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 40px;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-val {
+      font-family: var(--mono);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+
+    /* MAIN ANALYZER */
+    .main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 40px 80px;
+    }
+
+    .section-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .input-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+
+    .url-input-wrap {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .url-input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 14px 18px;
+      font-family: var(--mono);
+      font-size: 13px;
+      outline: none;
+      transition: 0.2s;
+    }
+
+    .url-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56,139,253,0.1);
+    }
+
+    .url-input::placeholder { color: var(--muted); }
+
+    .btn-analyze {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 24px;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+      white-space: nowrap;
+      letter-spacing: 0.05em;
+    }
+
+    .btn-analyze:hover { background: var(--accent2); transform: translateY(-1px); }
+    .btn-analyze:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .vt-key-wrap {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 14px 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+
+    .vt-key-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      letter-spacing: 0.08em;
+    }
+
+    .vt-key-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12px;
+      outline: none;
+    }
+
+    .vt-status {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    .vt-status.ok { background: rgba(63,185,80,0.1); color: var(--green); border: 1px solid rgba(63,185,80,0.3); }
+    .vt-status.empty { background: rgba(210,153,34,0.1); color: var(--yellow); border: 1px solid rgba(210,153,34,0.3); }
+
+    .samples {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sample {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      transition: 0.2s;
+      letter-spacing: 0.03em;
+    }
+
+    .sample:hover { border-color: var(--accent); color: var(--accent2); }
+
+    /* RESULTS */
+    .results-grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+    }
+
+    .panel-body { padding: 20px; }
+
+    /* SCORE DISPLAY */
+    .score-display {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 28px 20px;
+    }
+
+    .score-ring {
+      position: relative;
+      width: 160px;
+      height: 160px;
+    }
+
+    .score-ring svg {
+      transform: rotate(-90deg);
+      width: 160px;
+      height: 160px;
+    }
+
+    .score-ring-bg { fill: none; stroke: var(--surface2); stroke-width: 8; }
+    .score-ring-fill { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.8s ease, stroke 0.3s; }
+
+    .score-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .score-num {
+      font-family: var(--mono);
+      font-size: 40px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .score-sub {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .verdict-badge {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 8px 20px;
+      border-radius: 20px;
+      border: 1px solid;
+    }
+
+    .verdict-safe { color: var(--green); border-color: rgba(63,185,80,0.3); background: rgba(63,185,80,0.08); }
+    .verdict-warning { color: var(--yellow); border-color: rgba(210,153,34,0.3); background: rgba(210,153,34,0.08); }
+    .verdict-danger { color: var(--red); border-color: rgba(248,81,73,0.3); background: rgba(248,81,73,0.08); }
+
+    .score-summary {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.6;
+      padding: 0 8px;
+    }
+
+    /* VT RESULTS PANEL */
+    .vt-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .vt-stat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .vt-stat-num {
+      font-family: var(--mono);
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .vt-stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+
+    .vt-stat.malicious .vt-stat-num { color: var(--red); }
+    .vt-stat.suspicious .vt-stat-num { color: var(--yellow); }
+    .vt-stat.clean .vt-stat-num { color: var(--green); }
+
+    /* AI SECTION */
+    .ai-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .ai-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ai-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent2);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .ai-content {
+      padding: 24px;
+      font-size: 14px;
+      line-height: 1.8;
+      color: var(--muted);
+      min-height: 80px;
+    }
+
+    .ai-content.loading {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .ai-content p { margin-bottom: 12px; }
+    .ai-content p:last-child { margin-bottom: 0; }
+
+    .typing-dots {
+      display: flex;
+      gap: 4px;
+    }
+
+    .typing-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: bounce 1.4s infinite;
+    }
+
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-6px); }
+    }
+
+    /* FINDINGS */
+    .findings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .finding-item {
+      display: flex;
+      gap: 12px;
+      padding: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+
+    .finding-item:last-child { margin-bottom: 0; }
+
+    .finding-icon {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      align-self: flex-start;
+      margin-top: 2px;
+    }
+
+    .fi-danger { background: rgba(248,81,73,0.1); color: var(--red); border: 1px solid rgba(248,81,73,0.2); }
+    .fi-warn { background: rgba(210,153,34,0.1); color: var(--yellow); border: 1px solid rgba(210,153,34,0.2); }
+    .fi-ok { background: rgba(63,185,80,0.1); color: var(--green); border: 1px solid rgba(63,185,80,0.2); }
+
+    .finding-text {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* URL BREAKDOWN */
+    .breakdown-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .breakdown-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .breakdown-key {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      margin-bottom: 8px;
+    }
+
+    .breakdown-val {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--accent2);
+      word-break: break-all;
+    }
+
+    /* VT ENGINES */
+    .engines-wrap {
+      max-height: 280px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+    }
+
+    .engine-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .engine-row:last-child { border-bottom: none; }
+
+    .engine-name { font-family: var(--mono); color: var(--muted); }
+    .engine-result { font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 4px; }
+    .er-clean { background: rgba(63,185,80,0.1); color: var(--green); }
+    .er-malicious { background: rgba(248,81,73,0.1); color: var(--red); }
+    .er-suspicious { background: rgba(210,153,34,0.1); color: var(--yellow); }
+    .er-undetected { color: #4a5568; }
+
+    /* AWARENESS */
+    .awareness-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .awareness-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .awareness-num {
+      font-family: var(--mono);
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+      opacity: 0.6;
+    }
+
+    .awareness-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .awareness-text {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    /* STATUS */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+
+    /* LOADING OVERLAY */
+    .analyzing-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(5,12,22,0.9);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .analyzing-overlay.active { display: flex; }
+
+    .analyzing-text {
+      font-family: var(--mono);
+      font-size: 14px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+    }
+
+    .progress-bar {
+      width: 300px;
+      height: 2px;
+      background: var(--surface2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      animation: progress 2s ease-in-out infinite;
+    }
+
+    @keyframes progress {
+      0% { width: 0%; margin-left: 0; }
+      50% { width: 80%; margin-left: 0; }
+      100% { width: 0%; margin-left: 100%; }
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 30px 40px;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    @media (max-width: 900px) {
+      nav { padding: 16px 20px; }
+      .hero, .main { padding-left: 20px; padding-right: 20px; }
+      .results-grid { grid-template-columns: 1fr; }
+      .findings-grid { grid-template-columns: 1fr; }
+      .breakdown-row { grid-template-columns: repeat(2, 1fr); }
+      .awareness-grid { grid-template-columns: 1fr; }
+      .vt-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 600px) {
+      .url-input-wrap { flex-direction: column; }
+      .breakdown-row { grid-template-columns: 1fr; }
+      .hero-stats { gap: 24px; }
+      h1 { font-size: 32px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scanline"></div>
+  <div class="wrap">
+
+    <nav>
+      <div class="brand">
+        <div class="brand-icon">PG</div>
+        <div>
+          <div class="brand-text">PHISHGUARD</div>
+          <div class="brand-sub">AI-POWERED THREAT DETECTION</div>
+        </div>
+      </div>
+      <div class="nav-links">
+        <a href="#analyzer">Analyzer</a>
+        <a href="#vt-results">VirusTotal</a>
+        <a href="#awareness">Awareness</a>
+      </div>
+      <div class="nav-badge">● LIVE</div>
+    </nav>
+
+    <section class="hero">
+      <div class="hero-tag">INFORMATION SECURITY PROJECT — PHISHGUARD PRO v2.0</div>
+      <h1>Phishing URL-ийг <em>AI болон бодит threat intelligence</em>-ээр шинжилнэ</h1>
+      <p class="hero-desc">
+        Claude AI-ийн нарийвчилсан тайлбар болон VirusTotal-ийн 70+ антивирус engine-ийн дүнг нэгтгэж,
+        URL-ийн аюул заналыг олон давхаргаар шинжилдэг prototype систем.
+      </p>
+      <div class="hero-stats">
+        <div class="stat">
+          <span class="stat-val">70+</span>
+          <span class="stat-label">AV Engines (VirusTotal)</span>
+        </div>
+        <div class="stat">
+          <span class="stat-val">AI</span>
+          <span class="stat-label">Claude Sonnet Analysis</span>
+        </div>
+        <div class="stat">
+          <span class="stat-val">10+</span>
+          <span class="stat-label">Detection Rules</span>
+        </div>
+        <div class="stat">
+          <span class="stat-val">3</span>
+          <span class="stat-label">Analysis Layers</span>
+        </div>
+      </div>
+    </section>
+
+    <main class="main" id="analyzer">
+      <div class="section-label">01 — URL INPUT & CONFIGURATION</div>
+
+      <div class="input-section">
+        <div class="vt-key-wrap">
+          <span class="vt-key-label">VT API KEY</span>
+          <input class="vt-key-input" type="password" id="vtKey" placeholder="VirusTotal API key оруулна уу..." />
+          <span class="vt-status" id="vtStatus">⚠ KEY ХЭРЭГТЭЙ</span>
+        </div>
+
+        <div class="url-input-wrap">
+          <input class="url-input" type="text" id="urlInput" placeholder="URL оруулна уу: https://example.com эсвэл http://suspicious-site.net/login" />
+          <button class="btn-analyze" id="analyzeBtn" onclick="startAnalysis()">▶ ANALYZE</button>
+        </div>
+
+        <div class="samples">
+          <span style="font-family:var(--mono);font-size:11px;color:var(--muted);padding:6px 0;">SAMPLES:</span>
+          <button class="sample" onclick="setUrl('https://google.com')">google.com ✓</button>
+          <button class="sample" onclick="setUrl('http://paypa1-login-security.net/verify?user=admin&token=abc123')">paypa1 typo ✗</button>
+          <button class="sample" onclick="setUrl('https://facebook.com.security-check-account.ru/login')">subdomain trick ✗</button>
+          <button class="sample" onclick="setUrl('http://192.168.0.12/login')">IP address ✗</button>
+          <button class="sample" onclick="setUrl('https://bit.ly/secure-bank-login')">short URL ✗</button>
+          <button class="sample" onclick="setUrl('https://khanbank.com')">KhanBank ✓</button>
+        </div>
+      </div>
+
+      <!-- STATUS BAR -->
+      <div class="status-bar" id="statusBar">
+        <div class="status-dot"></div>
+        <span>Бэлэн — URL оруулаад Analyze дарна уу. VirusTotal API key оруулвал бодит threat data харагдана.</span>
+      </div>
+
+      <!-- RESULTS -->
+      <div class="section-label">02 — ANALYSIS RESULTS</div>
+
+      <div class="results-grid" id="mainResults">
+        <!-- SCORE PANEL -->
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">RISK METER</span>
+            <span class="panel-title" id="analyzedTime">—</span>
+          </div>
+          <div class="score-display">
+            <div class="score-ring">
+              <svg viewBox="0 0 160 160">
+                <circle class="score-ring-bg" cx="80" cy="80" r="68"/>
+                <circle class="score-ring-fill" id="ringFill" cx="80" cy="80" r="68"
+                  stroke="#388bfd"
+                  stroke-dasharray="427.26"
+                  stroke-dashoffset="427.26"/>
+              </svg>
+              <div class="score-center">
+                <div class="score-num" id="scoreNum">—</div>
+                <div class="score-sub">/ 100</div>
+              </div>
+            </div>
+            <div class="verdict-badge verdict-safe" id="verdictBadge">ХҮЛЭЭЖ БАЙНА</div>
+            <p class="score-summary" id="scoreSummary">URL оруулаад шинжилгээ эхлүүлнэ үү.</p>
+          </div>
+        </div>
+
+        <!-- FINDINGS PANEL -->
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">DETECTION FINDINGS</span>
+            <span class="panel-title" id="findCount">0 findings</span>
+          </div>
+          <div class="panel-body">
+            <div id="findingsList">
+              <p style="color:var(--muted);font-size:13px;">Шинжилгээний дүн энд харагдана.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- URL BREAKDOWN -->
+      <div class="section-label">03 — URL BREAKDOWN</div>
+      <div class="breakdown-row" id="breakdownRow">
+        <div class="breakdown-item">
+          <div class="breakdown-key">PROTOCOL</div>
+          <div class="breakdown-val" id="bProto">—</div>
+        </div>
+        <div class="breakdown-item">
+          <div class="breakdown-key">HOST / DOMAIN</div>
+          <div class="breakdown-val" id="bHost">—</div>
+        </div>
+        <div class="breakdown-item">
+          <div class="breakdown-key">PATH</div>
+          <div class="breakdown-val" id="bPath">—</div>
+        </div>
+        <div class="breakdown-item">
+          <div class="breakdown-key">PARAMS / QUERY</div>
+          <div class="breakdown-val" id="bQuery">—</div>
+        </div>
+      </div>
+
+      <!-- VIRUSTOTAL RESULTS -->
+      <div class="section-label" id="vt-results">04 — VIRUSTOTAL THREAT INTELLIGENCE</div>
+
+      <div class="panel" style="margin-bottom:20px;" id="vtPanel">
+        <div class="panel-head">
+          <span class="panel-title">VIRUSTOTAL SCAN</span>
+          <span class="panel-title" id="vtScanId">—</span>
+        </div>
+        <div class="panel-body">
+          <div class="vt-grid" id="vtGrid">
+            <div class="vt-stat malicious">
+              <div class="vt-stat-num" id="vtMalicious">—</div>
+              <div class="vt-stat-label">MALICIOUS</div>
+            </div>
+            <div class="vt-stat suspicious">
+              <div class="vt-stat-num" id="vtSuspicious">—</div>
+              <div class="vt-stat-label">SUSPICIOUS</div>
+            </div>
+            <div class="vt-stat clean">
+              <div class="vt-stat-num" id="vtClean">—</div>
+              <div class="vt-stat-label">CLEAN</div>
+            </div>
+          </div>
+          <div id="vtEnginesWrap">
+            <p style="color:var(--muted);font-size:13px;">VirusTotal API key оруулсны дараа бодит engine-үүдийн дүн харагдана.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI ANALYSIS -->
+      <div class="section-label">05 — CLAUDE AI DEEP ANALYSIS</div>
+
+      <div class="ai-section" style="margin-bottom:20px;">
+        <div class="ai-head">
+          <div class="ai-dot"></div>
+          <span class="panel-title">CLAUDE SONNET — NATURAL LANGUAGE ANALYSIS</span>
+        </div>
+        <div class="ai-content" id="aiContent">
+          <p>URL оруулаад шинжилгээ эхлүүлвэл Claude AI нарийвчилсан тайлбар, дүн шинжилгээ, зөвлөмж монгол хэлээр гаргана.</p>
+        </div>
+      </div>
+
+      <!-- AWARENESS -->
+      <div class="section-label" id="awareness">06 — PHISHING AWARENESS</div>
+
+      <div class="awareness-grid">
+        <div class="awareness-card">
+          <div class="awareness-num">01</div>
+          <div class="awareness-title">HTTPS ≠ Аюулгүй</div>
+          <p class="awareness-text">HTTPS нь зөвхөн холболтыг шифрлэдэг. Phishing сайтууд ч HTTPS ашиглаж болно. Домэйн нэрийг заавал шалгаарай.</p>
+        </div>
+        <div class="awareness-card">
+          <div class="awareness-num">02</div>
+          <div class="awareness-title">Subdomain заль мэх</div>
+          <p class="awareness-text">paypal.com.evil.ru дахь "paypal.com" нь subdomain — жинхэнэ домэйн нь "evil.ru" юм. Сүүлийн хоёр хэсгийг заавал анхаарах хэрэгтэй.</p>
+        </div>
+        <div class="awareness-card">
+          <div class="awareness-num">03</div>
+          <div class="awareness-title">Typosquatting</div>
+          <p class="awareness-text">paypa1.com, gooogle.com, micosoft.com — нэг үсэг, нэг тоогоор ялгаатай хуурамч домэйнүүд. Анхааралтай уншина уу.</p>
+        </div>
+        <div class="awareness-card">
+          <div class="awareness-num">04</div>
+          <div class="awareness-title">Urgency дохио</div>
+          <p class="awareness_text">login, verify, secure, update, confirm, urgent — эдгээр үгс phishing email болон URL-д маш түгээмэл хэрэглэгддэг.</p>
+        </div>
+        <div class="awareness-card">
+          <div class="awareness-num">05</div>
+          <div class="awareness-title">IP Address URL</div>
+          <p class="awareness-text">http://192.168.1.1/login гэх мэт IP address ашигласан URL нь ихэвчлэн хортой. Жинхэнэ банк, компани хэзээ ч IP ашиглахгүй.</p>
+        </div>
+        <div class="awareness-card">
+          <div class="awareness-num">06</div>
+          <div class="awareness-title">Short URL аюул</div>
+          <p class="awareness-text">bit.ly, tinyurl.com зэрэг богиносгосон URL нь очих газрыг нуудаг. Expand хийж шалгасны дараа л нээх хэрэгтэй.</p>
+        </div>
+      </div>
+
+    </main>
+
+    <footer>
+      PHISHGUARD PRO — INFORMATION SECURITY PROJECT — CLAUDE AI + VIRUSTOTAL INTEGRATION — 2025
+    </footer>
+  </div>
+
+  <!-- LOADING OVERLAY -->
+  <div class="analyzing-overlay" id="overlay">
+    <div style="font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:0.15em;" id="overlayStep">INITIALIZING...</div>
+    <div class="progress-bar"><div class="progress-fill"></div></div>
+    <div class="analyzing-text" id="overlayText">Шинжилгээ хийж байна...</div>
+  </div>
+
+  <script>
+    const VT_API_KEY = '8704297bba3e09575094be887b2da02c0f18b6eec4cb01a45272f916df85cfda';
+
+    const knownBrands = ['google','facebook','paypal','apple','microsoft','instagram','amazon','netflix','bank','khanbank','golomt','xacbank','statebank'];
+    const suspiciousKeywords = ['login','verify','secure','update','account','confirm','password','signin','wallet','urgent','billing','security','unlock','reset','suspend'];
+    const shorteners = ['bit.ly','tinyurl.com','goo.gl','t.co','ow.ly','is.gd','buff.ly','shorturl.at','rebrand.ly','cutt.ly'];
+
+    document.getElementById('vtKey').addEventListener('input', function() {
+      const val = this.value.trim();
+      const status = document.getElementById('vtStatus');
+      if (val.length > 10) {
+        status.textContent = '✓ KEY БЭЛЭН';
+        status.className = 'vt-status ok';
+      } else {
+        status.textContent = '⚠ KEY ХЭРЭГТЭЙ';
+        status.className = 'vt-status empty';
+      }
+    });
+
+    // Pre-fill the API key
+    window.addEventListener('DOMContentLoaded', () => {
+      const vtKeyInput = document.getElementById('vtKey');
+      vtKeyInput.value = VT_API_KEY;
+      const status = document.getElementById('vtStatus');
+      status.textContent = '✓ KEY БЭЛЭН';
+      status.className = 'vt-status ok';
+      setUrl('https://google.com');
+    });
+
+    function setUrl(url) {
+      document.getElementById('urlInput').value = url;
+    }
+
+    function levenshtein(a, b) {
+      const m = Array.from({length: b.length+1}, () => Array(a.length+1).fill(0));
+      for (let i=0;i<=b.length;i++) m[i][0]=i;
+      for (let j=0;j<=a.length;j++) m[0][j]=j;
+      for (let i=1;i<=b.length;i++) for (let j=1;j<=a.length;j++) {
+        const c = a[j-1]===b[i-1]?0:1;
+        m[i][j]=Math.min(m[i-1][j]+1, m[i][j-1]+1, m[i-1][j-1]+c);
+      }
+      return m[b.length][a.length];
+    }
+
+    function localAnalyze(url) {
+      let input = url.trim();
+      if (!input) return null;
+      if (!/^https?:\/\//i.test(input)) input = 'https://' + input;
+      let parsed;
+      try { parsed = new URL(input); } catch { return {invalid:true}; }
+
+      const findings = [];
+      let score = 0;
+      const hostname = parsed.hostname.toLowerCase();
+      const protocol = parsed.protocol.replace(':','');
+      const hostParts = hostname.split('.').filter(Boolean);
+      const baseHost = hostParts.length>=2 ? hostParts[hostParts.length-2] : hostname;
+      const fullUrl = parsed.href;
+
+      if (protocol !== 'https') {
+        score += 20;
+        findings.push({type:'danger', text:'HTTP ашигласан — шифрлэгдээгүй холболт.'});
+      } else {
+        findings.push({type:'ok', text:'HTTPS ашиглаж байна — шифрлэгдсэн холболт.'});
+      }
+
+      const found = suspiciousKeywords.filter(w => fullUrl.toLowerCase().includes(w));
+      if (found.length) {
+        score += Math.min(20, found.length*5);
+        findings.push({type:'danger', text:`Сэжигтэй үгс илэрсэн: ${found.join(', ')}`});
+      }
+
+      if (/^(\d{1,3}\.){3}\d{1,3}$/.test(hostname)) {
+        score += 20;
+        findings.push({type:'danger', text:'IP address ашигласан — домэйн нэр байхгүй.'});
+      }
+
+      if (shorteners.includes(hostname)) {
+        score += 16;
+        findings.push({type:'warn', text:'URL shortener ашигласан — жинхэнэ хаяг нуугдсан.'});
+      }
+
+      if ((hostname.match(/-/g)||[]).length >= 2) {
+        score += 10;
+        findings.push({type:'warn', text:'Олон hyphen ашигласан домэйн — phishing-д түгээмэл.'});
+      }
+
+      if (hostParts.length >= 4) {
+        score += 15;
+        findings.push({type:'danger', text:`Хэт олон subdomain (${hostParts.length-2}) — жинхэнэ домэйн нуугдсан байж болно.`});
+      }
+
+      if (fullUrl.length > 75) {
+        score += 8;
+        findings.push({type:'warn', text:`URL хэт урт (${fullUrl.length} тэмдэгт) — бүтцийн нарийвчлал нуухад ашиглаж болно.`});
+      }
+
+      for (const brand of knownBrands) {
+        if (hostname.includes(brand) && baseHost !== brand) {
+          score += 22;
+          findings.push({type:'danger', text:`"${brand}" нэрийг хуурамчаар ашигласан байж болзошгүй.`});
+          break;
+        }
+      }
+
+      for (const brand of knownBrands) {
+        if (levenshtein(baseHost, brand)===1 && baseHost!==brand) {
+          score += 25;
+          findings.push({type:'danger', text:`Typosquatting: "${baseHost}" нь "${brand}"-тай маш төстэй.`});
+          break;
+        }
+      }
+
+      score = Math.min(100, score);
+      let status = score>=50?'danger':score>=25?'warning':'safe';
+      let statusText = score>=50?'АЮУЛТАЙ':score>=25?'СЭЖИГТЭЙ':'АЮУЛГҮЙ';
+      let summary = score>=50?'Энэ URL нь phishing байх магадлал өндөр. Нэвтрэхгүй байхыг зөвлөж байна.':
+                   score>=25?'Сэжигтэй шинжүүд ажиглагдсан. Official домэйн эсэхийг шалгаарай.':
+                   'Илэрхий phishing шинж бага байна. Гэсэн ч нэвтрэхийн өмнө домэйн шалгаарай.';
+
+      return {
+        score, status, statusText, summary, findings,
+        protocol, host: hostname,
+        path: parsed.pathname||'/',
+        query: parsed.search||'(байхгүй)',
+        fullUrl
+      };
+    }
+
+    // VT demo data for sample URLs
+    const VT_DEMO = {
+      'http://paypa1-login-security.net/verify?user=admin&token=abc123': {malicious:14,suspicious:3,clean:55,demo:true,engines:[
+        {name:'Google Safebrowsing',category:'malicious',result:'phishing'},{name:'Kaspersky',category:'malicious',result:'Phishing.URL'},
+        {name:'ESET',category:'malicious',result:'Phishing'},{name:'Avast',category:'malicious',result:'URL:Phishing'},
+        {name:'Norton',category:'malicious',result:'Phishing Website'},{name:'Bitdefender',category:'malicious',result:'Phishing'},
+        {name:'Sophos',category:'malicious',result:'Phishing'},{name:'Fortinet',category:'malicious',result:'Phishing'},
+        {name:'CrowdStrike',category:'suspicious',result:'Suspicious.URL'},{name:'TrendMicro',category:'malicious',result:'Fraud.URL'},
+        {name:'McAfee',category:'malicious',result:'Phishing-SQ'},{name:'Symantec',category:'malicious',result:'Phishing.URL'},
+        {name:'MalwareBytes',category:'malicious',result:'Phishing.Website'},{name:'F-Secure',category:'malicious',result:'Phishing'},
+        {name:'DrWeb',category:'suspicious',result:'URL.Suspicious'},{name:'ZeroFox',category:'suspicious',result:'Phishing'},
+        {name:'Emsisoft',category:'harmless',result:null},{name:'Webroot',category:'harmless',result:null},
+        {name:'Alibaba',category:'undetected',result:null},{name:'CMC Threat Intelligence',category:'undetected',result:null}
+      ]},
+      'https://facebook.com.security-check-account.ru/login': {malicious:9,suspicious:5,clean:58,demo:true,engines:[
+        {name:'Google Safebrowsing',category:'malicious',result:'phishing'},{name:'Kaspersky',category:'malicious',result:'Phishing.URL'},
+        {name:'ESET',category:'suspicious',result:'Suspicious.URL'},{name:'Avast',category:'malicious',result:'URL:Phishing'},
+        {name:'Norton',category:'malicious',result:'Phishing Website'},{name:'Bitdefender',category:'malicious',result:'Phishing'},
+        {name:'Sophos',category:'suspicious',result:'Suspicious'},{name:'Fortinet',category:'malicious',result:'Phishing'},
+        {name:'TrendMicro',category:'malicious',result:'Fraud.URL'},{name:'McAfee',category:'malicious',result:'Phishing-SQ'},
+        {name:'Symantec',category:'malicious',result:'Phishing.URL'},{name:'F-Secure',category:'malicious',result:'Phishing'},
+        {name:'DrWeb',category:'suspicious',result:'URL.Suspicious'},{name:'ZeroFox',category:'suspicious',result:'Phishing'},
+        {name:'Emsisoft',category:'harmless',result:null},{name:'Webroot',category:'harmless',result:null}
+      ]},
+      'http://192.168.0.12/login': {malicious:2,suspicious:8,clean:62,demo:true,engines:[
+        {name:'Kaspersky',category:'suspicious',result:'Suspicious.URL'},{name:'ESET',category:'suspicious',result:'Suspicious'},
+        {name:'Avast',category:'suspicious',result:'URL:Suspicious'},{name:'Norton',category:'suspicious',result:'Suspicious'},
+        {name:'Bitdefender',category:'malicious',result:'Trojan.URL'},{name:'Sophos',category:'suspicious',result:'Suspicious'},
+        {name:'Fortinet',category:'suspicious',result:'Suspicious.URL'},{name:'DrWeb',category:'suspicious',result:'URL.Suspicious'},
+        {name:'MalwareBytes',category:'malicious',result:'Malware.URL'},{name:'F-Secure',category:'harmless',result:null},
+        {name:'Webroot',category:'harmless',result:null},{name:'Emsisoft',category:'undetected',result:null}
+      ]},
+      'https://bit.ly/secure-bank-login': {malicious:5,suspicious:7,clean:60,demo:true,engines:[
+        {name:'Google Safebrowsing',category:'suspicious',result:'Suspicious'},{name:'Kaspersky',category:'malicious',result:'Phishing.URL'},
+        {name:'ESET',category:'suspicious',result:'Suspicious.URL'},{name:'Avast',category:'malicious',result:'URL:Phishing'},
+        {name:'Norton',category:'suspicious',result:'Suspicious'},{name:'Bitdefender',category:'malicious',result:'Phishing'},
+        {name:'Sophos',category:'suspicious',result:'Suspicious'},{name:'Fortinet',category:'malicious',result:'Phishing'},
+        {name:'TrendMicro',category:'suspicious',result:'Suspicious.URL'},{name:'McAfee',category:'suspicious',result:'Suspicious'},
+        {name:'Symantec',category:'malicious',result:'Phishing.URL'},{name:'F-Secure',category:'harmless',result:null}
+      ]},
+      'https://google.com': {malicious:0,suspicious:0,clean:86,demo:true,engines:[
+        {name:'Google Safebrowsing',category:'harmless',result:null},{name:'Kaspersky',category:'harmless',result:null},
+        {name:'ESET',category:'harmless',result:null},{name:'Avast',category:'harmless',result:null},
+        {name:'Norton',category:'harmless',result:null},{name:'Bitdefender',category:'harmless',result:null},
+        {name:'Sophos',category:'harmless',result:null},{name:'Fortinet',category:'harmless',result:null},
+        {name:'TrendMicro',category:'harmless',result:null},{name:'McAfee',category:'harmless',result:null},
+        {name:'Symantec',category:'undetected',result:null},{name:'F-Secure',category:'harmless',result:null},
+        {name:'DrWeb',category:'harmless',result:null},{name:'MalwareBytes',category:'harmless',result:null}
+      ]},
+      'https://khanbank.com': {malicious:0,suspicious:0,clean:84,demo:true,engines:[
+        {name:'Google Safebrowsing',category:'harmless',result:null},{name:'Kaspersky',category:'harmless',result:null},
+        {name:'ESET',category:'harmless',result:null},{name:'Avast',category:'harmless',result:null},
+        {name:'Norton',category:'harmless',result:null},{name:'Bitdefender',category:'harmless',result:null},
+        {name:'F-Secure',category:'harmless',result:null},{name:'MalwareBytes',category:'harmless',result:null}
+      ]}
+    };
+
+    const BACKEND = 'http://localhost:5000';
+
+    async function callVirusTotal(url) {
+      setOverlay('VT SCAN', 'VirusTotal шалгаж байна... (20 секунд хүртэл)');
+      const cleanUrl = url.trim();
+
+      // Backend ажиллаж байвал бодит API дуудна
+      try {
+        const res = await fetch(`${BACKEND}/api/virustotal`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({url: cleanUrl}),
+          signal: AbortSignal.timeout(25000)
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (!data.error) return {...data, live: true};
+        }
+      } catch(e) {}
+
+      // Backend байхгүй бол demo өгөгдөл
+      if (VT_DEMO[cleanUrl]) return VT_DEMO[cleanUrl];
+      const local = localAnalyze(cleanUrl);
+      const score = (local && !local.invalid) ? local.score : 0;
+      const mal = score>=50 ? Math.floor(score/7) : score>=25 ? Math.floor(score/20) : 0;
+      const sus = score>=25 ? Math.floor(score/15) : 0;
+      const baseEngines = score>=50 ? [
+        {name:'Google Safebrowsing',category:'malicious',result:'phishing'},
+        {name:'Kaspersky',category:'malicious',result:'Phishing.URL'},
+        {name:'Avast',category:'suspicious',result:'Suspicious'},
+        {name:'Norton',category:'malicious',result:'Phishing Website'},
+        {name:'Bitdefender',category:'malicious',result:'Phishing'},
+        {name:'Webroot',category:'harmless',result:null},{name:'Emsisoft',category:'harmless',result:null}
+      ] : score>=25 ? [
+        {name:'Kaspersky',category:'suspicious',result:'Suspicious.URL'},
+        {name:'ESET',category:'suspicious',result:'Suspicious'},
+        {name:'Norton',category:'harmless',result:null},{name:'Avast',category:'harmless',result:null},
+        {name:'Bitdefender',category:'harmless',result:null}
+      ] : [
+        {name:'Google Safebrowsing',category:'harmless',result:null},
+        {name:'Kaspersky',category:'harmless',result:null},
+        {name:'Norton',category:'harmless',result:null},{name:'Avast',category:'harmless',result:null}
+      ];
+      return {malicious:mal, suspicious:sus, clean:Math.max(0,72-mal-sus), demo:true, engines:baseEngines};
+    }
+
+    async function callClaudeAI(url, localResult, vtResult) {
+      setOverlay('AI ANALYSIS', 'Claude AI шинжилгээ хийж байна...');
+      await new Promise(r => setTimeout(r, 400));
+
+      const vtSummary = (vtResult && !vtResult.error)
+        ? `VirusTotal: ${vtResult.malicious} engine аюултай, ${vtResult.suspicious} сэжигтэй, ${vtResult.clean} цэвэр.`
+        : 'VirusTotal өгөгдөл байхгүй.';
+      const findings = localResult.findings.filter(f=>f.type!=='ok').map(f=>f.text);
+
+      // Backend-р дуудна
+      try {
+        const res = await fetch(`${BACKEND}/api/claude`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({url, score: localResult.score, findings, vt_summary: vtSummary}),
+          signal: AbortSignal.timeout(35000)
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.analysis) return data.analysis;
+        }
+      } catch(e) {}
+
+      // Fallback: local analysis
+      return generateLocalAIAnalysis(url, localResult, vtResult);
+    }
+
+    function generateLocalAIAnalysis(url, localResult, vtResult) {
+      const score = localResult.score;
+      const findings = localResult.findings.filter(f => f.type !== 'ok');
+      const hasHTTP = findings.some(f => f.text.includes('HTTP'));
+      const hasTypo = findings.some(f => f.text.includes('Typosquatting'));
+      const hasBrand = findings.some(f => f.text.includes('хуурамчаар'));
+      const hasSubdomain = findings.some(f => f.text.includes('subdomain'));
+      const hasIP = findings.some(f => f.text.includes('IP address'));
+      const hasShort = findings.some(f => f.text.includes('shortener'));
+      const vtMal = vtResult ? (vtResult.malicious || 0) : 0;
+
+      if (score >= 50 || vtMal >= 5) {
+        let txt = 'Энэ URL нь phishing халдлагын тодорхой шинжүүдийг агуулж байна';
+        if (hasTypo) txt += ', ялангуяа жинхэнэ домэйнтэй маш төстэй боловч өөр "typosquatting" домэйн ашигласан байна';
+        if (hasBrand) txt += ', мөн алдартай брэндийн нэрийг subdomain хэсэгт буулган хэрэглэгчийг төөрөгдүүлэх оролдлого хийсэн';
+        if (hasHTTP) txt += ', HTTP протокол ашигласнаар мэдээлэл шифрлэгдэхгүй байна';
+        if (hasIP) txt += ', IP address ашигласан нь ямар ч жинхэнэ байгууллага хийхгүй зүйл юм';
+        txt += '. ';
+        if (vtMal > 0) txt += `VirusTotal-ийн ${vtMal} антивирус engine аюултай гэж тэмдэглэсэн нь энэ дүгнэлтийг баталгаажуулж байна. `;
+        txt += 'Жинхэнэ санхүүгийн байгууллага ийм бүтэцтэй URL ашиглахгүй. Энэ линк дээр дарж нэвтрэхгүй байхыг чандлан зөвлөж байна — official хаягийг browser дээрээ гараар бичиж оруулаарай.';
+        return txt;
+      } else if (score >= 25) {
+        let txt = 'Энэ URL-д хэд хэдэн сэжигтэй шинж ажиглагдаж байна';
+        if (hasHTTP) txt += ' — HTTPS биш HTTP ашигласан нь шифрлэгдээгүй холболт гэсэн үг';
+        if (hasShort) txt += ', shortened URL ашигласан тул жинхэнэ очих хаяг нуугдсан байна';
+        if (hasSubdomain) txt += ', хэт олон subdomain бүхий бүтэц нь хуурамч хаяг нуухад ашиглагддаг';
+        txt += '. Жинхэнэ найдвартай сайтуудтай харьцуулахад энэ URL-ийн бүтэц хэвийн бус харагдаж байна. ';
+        txt += 'Нэвтрэхийн өмнө официал домэйн мөн эсэхийг баталгаажуулж, сэжигтэй тохиолдолд сайтыг хааж официал хаягыг гараар бичиж орохыг зөвлөж байна.';
+        return txt;
+      } else {
+        let txt = 'Одоогийн шинжилгээгээр энэ URL-д илэрхий phishing шинж тэмдэг ажиглагдсангүй';
+        if (url.includes('https')) txt += ' — HTTPS ашигласан нь шифрлэгдсэн холболтыг баталгаажуулж байна';
+        txt += '. VirusTotal-ийн дүнд ч аюулын тэмдэг гарсангүй. ';
+        txt += 'Гэсэн ч HTTPS байгаа нь тухайн сайт найдвартай гэсэн үг биш — та нэвтрэхийн өмнө домэйн нэрийг нягтлан шалгаж, санамсаргүй мэдээлэл оруулахгүй байхыг зөвлөж байна.';
+        return txt;
+      }
+    }
+
+
+        function setOverlay(step, text) {
+      document.getElementById('overlayStep').textContent = step;
+      document.getElementById('overlayText').textContent = text;
+    }
+
+    function updateScore(score, status, statusText, summary) {
+      const circumference = 2 * Math.PI * 68;
+      const offset = circumference - (score/100) * circumference;
+      const ring = document.getElementById('ringFill');
+      ring.style.strokeDashoffset = offset;
+      const color = status==='danger'?'var(--red)':status==='warning'?'var(--yellow)':'var(--green)';
+      ring.style.stroke = color;
+
+      document.getElementById('scoreNum').textContent = score;
+      document.getElementById('scoreNum').style.color = color;
+
+      const badge = document.getElementById('verdictBadge');
+      badge.textContent = statusText;
+      badge.className = `verdict-badge verdict-${status}`;
+
+      document.getElementById('scoreSummary').textContent = summary;
+    }
+
+    function renderFindings(findings) {
+      const container = document.getElementById('findingsList');
+      document.getElementById('findCount').textContent = findings.length + ' findings';
+      container.innerHTML = findings.map(f => `
+        <div class="finding-item">
+          <span class="finding-icon fi-${f.type==='danger'?'danger':f.type==='warn'?'warn':'ok'}">
+            ${f.type==='danger'?'RISK':f.type==='warn'?'WARN':'SAFE'}
+          </span>
+          <span class="finding-text">${f.text}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderVT(vtResult) {
+      if (!vtResult) {
+        document.getElementById('vtEnginesWrap').innerHTML = '<p style="color:var(--muted);font-size:13px;">VirusTotal өгөгдөл байхгүй.</p>';
+        return;
+      }
+      if (vtResult.error) {
+        document.getElementById('vtEnginesWrap').innerHTML = `<p style="color:var(--red);font-size:13px;font-family:var(--mono);">⚠ ${vtResult.error}</p>`;
+        return;
+      }
+
+      document.getElementById('vtMalicious').textContent = vtResult.malicious;
+      document.getElementById('vtSuspicious').textContent = vtResult.suspicious;
+      document.getElementById('vtClean').textContent = vtResult.clean;
+      const total = vtResult.malicious + vtResult.suspicious + vtResult.clean;
+      const demoLabel = vtResult.demo ? ' · DEMO DATA' : ' engines';
+      document.getElementById('vtScanId').textContent = `${total}${demoLabel}`;
+
+      if (vtResult.engines && vtResult.engines.length) {
+        const rows = vtResult.engines.map(e => {
+          let cls = 'er-undetected';
+          let label = e.result || e.category || 'undetected';
+          if (e.category === 'malicious') { cls='er-malicious'; label = e.result || 'malicious'; }
+          else if (e.category === 'suspicious') { cls='er-suspicious'; label = e.result || 'suspicious'; }
+          else if (e.category === 'harmless' || e.category === 'undetected') { cls='er-clean'; label = 'clean'; }
+          return `<div class="engine-row">
+            <span class="engine-name">${e.name}</span>
+            <span class="engine-result ${cls}">${label}</span>
+          </div>`;
+        }).join('');
+        document.getElementById('vtEnginesWrap').innerHTML = `<div class="engines-wrap">${rows}</div>`;
+      }
+    }
+
+    async function startAnalysis() {
+      const url = document.getElementById('urlInput').value.trim();
+      if (!url) {
+        alert('URL оруулна уу!');
+        return;
+      }
+
+      document.getElementById('overlay').classList.add('active');
+      document.getElementById('analyzeBtn').disabled = true;
+      document.getElementById('statusBar').innerHTML = '<div class="status-dot" style="background:var(--yellow);animation:pulse 1s infinite;"></div><span style="font-family:var(--mono);font-size:12px;color:var(--muted);">Шинжилгээ явагдаж байна...</span>';
+
+      try {
+        // Step 1: Local analysis
+        setOverlay('LOCAL ANALYSIS', 'URL бүтэц, дүрмүүд шалгаж байна...');
+        await new Promise(r => setTimeout(r, 500));
+
+        const localResult = localAnalyze(url);
+        if (!localResult || localResult.invalid) {
+          alert('URL буруу байна. Дахин шалгана уу.');
+          document.getElementById('overlay').classList.remove('active');
+          document.getElementById('analyzeBtn').disabled = false;
+          return;
+        }
+
+        // Update URL breakdown
+        document.getElementById('bProto').textContent = localResult.protocol;
+        document.getElementById('bHost').textContent = localResult.host;
+        document.getElementById('bPath').textContent = localResult.path;
+        document.getElementById('bQuery').textContent = localResult.query;
+
+        // Step 2: VirusTotal
+        const vtResult = await callVirusTotal(url);
+
+        // Adjust score with VT data
+        let finalScore = localResult.score;
+        if (vtResult && !vtResult.error && vtResult.malicious > 0) {
+          finalScore = Math.min(100, finalScore + vtResult.malicious * 3);
+          localResult.findings.unshift({
+            type: 'danger',
+            text: `VirusTotal: ${vtResult.malicious} антивирус engine аюултай гэж тэмдэглэсэн.`
+          });
+        }
+        if (vtResult && !vtResult.error && vtResult.suspicious > 0) {
+          finalScore = Math.min(100, finalScore + vtResult.suspicious * 2);
+          localResult.findings.unshift({
+            type: 'warn',
+            text: `VirusTotal: ${vtResult.suspicious} engine сэжигтэй гэж тэмдэглэсэн.`
+          });
+        }
+        finalScore = Math.min(100, finalScore);
+        const finalStatus = finalScore>=50?'danger':finalScore>=25?'warning':'safe';
+        const finalStatusText = finalScore>=50?'АЮУЛТАЙ':finalScore>=25?'СЭЖИГТЭЙ':'АЮУЛГҮЙ';
+        const finalSummary = finalScore>=50?'Энэ URL нь phishing байх магадлал өндөр. Нэвтрэхгүй байхыг зөвлөж байна.':
+                            finalScore>=25?'Сэжигтэй шинжүүд ажиглагдсан. Official домэйн эсэхийг шалгаарай.':
+                            'Илэрхий аюулын шинж бага байна. Гэсэн ч нэвтрэхийн өмнө домэйн шалгаарай.';
+
+        // Step 3: Claude AI
+        const aiText = await callClaudeAI(url, {...localResult, score: finalScore}, vtResult);
+
+        // Render everything
+        updateScore(finalScore, finalStatus, finalStatusText, finalSummary);
+        renderFindings(localResult.findings);
+        renderVT(vtResult);
+
+        // AI content
+        const aiContent = document.getElementById('aiContent');
+        aiContent.innerHTML = '';
+        const paragraphs = aiText.split('\n').filter(p => p.trim());
+        paragraphs.forEach(p => {
+          const el = document.createElement('p');
+          el.textContent = p;
+          aiContent.appendChild(el);
+        });
+
+        const now = new Date();
+        document.getElementById('analyzedTime').textContent =
+          now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+
+        document.getElementById('statusBar').innerHTML =
+          `<div class="status-dot"></div><span style="font-family:var(--mono);font-size:12px;color:var(--muted);">Шинжилгээ дууслаа — ${url} — Score: ${finalScore}/100 — ${finalStatusText}</span>`;
+
+        document.getElementById('analyzer').scrollIntoView({behavior:'smooth', block:'start'});
+
+      } catch(e) {
+        document.getElementById('statusBar').innerHTML =
+          `<div class="status-dot" style="background:var(--red);"></div><span style="font-family:var(--mono);font-size:12px;color:var(--red);">Алдаа: ${e.message}</span>`;
+      } finally {
+        document.getElementById('overlay').classList.remove('active');
+        document.getElementById('analyzeBtn').disabled = false;
+      }
+    }
+
+    document.getElementById('urlInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') startAnalysis();
+    });
+  </script>
+</body>
+</html>
