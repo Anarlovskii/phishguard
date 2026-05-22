@@ -5,13 +5,13 @@ import time
 import os
 
 app = Flask(__name__)
-CORS(app)  # Browser-аас хандахыг зөвшөөрнө
+CORS(app)  
 
-# ── API Keys ──────────────────────────────────────────
+
 VT_API_KEY   = os.environ.get("VT_API_KEY",   "8704297bba3e09575094be887b2da02c0f18b6eec4cb01a45272f916df85cfda")
-CLAUDE_API_KEY = os.environ.get("CLAUDE_API_KEY", "")  # .env файлд тавина
+CLAUDE_API_KEY = os.environ.get("CLAUDE_API_KEY", "") 
 
-# ── VirusTotal ────────────────────────────────────────
+
 @app.route("/api/virustotal", methods=["POST"])
 def virustotal():
     url = request.json.get("url", "").strip()
@@ -21,7 +21,6 @@ def virustotal():
     headers = {"x-apikey": VT_API_KEY}
 
     try:
-        # 1. URL submit
         resp = requests.post(
             "https://www.virustotal.com/api/v3/urls",
             headers=headers,
@@ -33,7 +32,6 @@ def virustotal():
 
         analysis_id = resp.json()["data"]["id"]
 
-        # 2. Дүн хүлээх (max 20 секунд)
         for _ in range(4):
             time.sleep(5)
             result = requests.get(
@@ -72,7 +70,6 @@ def virustotal():
         return jsonify({"error": str(e)}), 500
 
 
-# ── Claude AI ─────────────────────────────────────────
 @app.route("/api/claude", methods=["POST"])
 def claude():
     body       = request.json or {}
@@ -127,7 +124,6 @@ URL: {url}
         return jsonify({"error": str(e)}), 500
 
 
-# ── Health check ──────────────────────────────────────
 @app.route("/api/health")
 def health():
     return jsonify({
